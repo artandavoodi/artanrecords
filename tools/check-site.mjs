@@ -17,6 +17,7 @@ const icons=JSON.parse(await read('docs/assets/data/icons.json'));
 const ui=JSON.parse(await read('docs/assets/data/music/interface.json'));
 const releases=JSON.parse(await read('docs/assets/data/music/releases.json'));
 const catalogueArtists=JSON.parse(await read('docs/assets/data/artists/items.json'));
+const withdrawnArtists=new Set(JSON.parse(await read('docs/assets/data/artists/roster.json')).withdrawnArtistIds||[]);
 for(const record of releases.items) releaseArtist(record,catalogueArtists.items);
 const identityFixture={id:'stable-id',name:'New display name'};
 assert.equal(releaseArtist({id:'fixture',artistId:'stable-id',artist:'Old name'},[identityFixture]),identityFixture);
@@ -24,6 +25,12 @@ assert.throws(()=>releaseArtist({id:'fixture',artistId:'unknown',artist:'New dis
 assert.throws(()=>releaseArtist({id:'fixture',artistId:'stable-id'},[identityFixture,identityFixture]));
 for(const release of releases.items) {
   const html=await read(`docs/releases/${release.id}/index.html`);
+  if(withdrawnArtists.has(releaseArtist(release,catalogueArtists.items).id)){
+    assert.ok(html.includes('noindex,follow'),'Withdrawn release must not be indexed');
+    assert.ok(!html.includes('MusicRecording'),'Withdrawn release must not expose recording schema');
+    assert.ok(!(await read('docs/sitemap.xml')).includes(`/releases/${release.id}/`));
+    continue;
+  }
   for(const record of [release,...(release.tracks||[])]) {
     if(!record.lyrics) continue;
     assert.ok(html.includes(`id="${record.id}-lyrics"`),'Approved lyrics missing from release');
@@ -66,6 +73,13 @@ assert.ok(artistYears({yearsActive:{start:2020,end:2022}},roster.labels).include
 assert.ok(!artistLinks({links:[]},roster.linkGroups,icons).includes('<section'));
 for(const artist of artists) {
   const page=await read(`docs${artistPath(artist.id)}index.html`);
+  if(withdrawnArtists.has(artist.id)){
+    assert.ok(page.includes('noindex,follow'),'Withdrawn artist must not be indexed');
+    assert.ok(!page.includes(`${artistPath(artist.id)}#artist`),'Withdrawn artist schema must be absent');
+    assert.ok(!(await read('docs/artists/index.html')).includes(`href="${artistPath(artist.id)}"`));
+    assert.ok(!(await read('docs/sitemap.xml')).includes(`<loc>${site.domain}${artistPath(artist.id)}</loc>`));
+    continue;
+  }
   assert.ok(page.includes(`${artistPath(artist.id)}#artist`),'Missing artist schema');
   if(artistPath(artist.id)!==`/artists/${artist.id}/`)assert.ok((await read(`docs/artists/${artist.id}/index.html`)).includes('noindex,follow'),'Legacy artist route must redirect, not duplicate the profile');
   if(artist.portrait) await stat(path.join(docs,artist.portrait.src));
@@ -95,7 +109,7 @@ for(const file of await walk(docs)){
   }
   assert.equal((text.match(/<h1\b/g)||[]).length,1,file);
   assert.equal((text.match(/class="label-header-logo"/g)||[]).length,1,'Each page must use one shared label header: '+file);
-  if(!file.endsWith('/404.html')) {
+  if(!file.endsWith('/404.html')&&!text.includes('class="page-404"')) {
     assert.ok(text.includes('property="og:image"'),'Missing sharing image: '+file);
     assert.ok(text.includes('rel="canonical"'),'Missing canonical URL: '+file);
   }

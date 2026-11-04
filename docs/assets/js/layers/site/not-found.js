@@ -20,11 +20,26 @@ export async function showNotFound(){
 }
 export async function routeArtistRequest(){
  if(!document.querySelector('main[data-fragment=not-found]'))return;
+ const legacy=location.pathname.match(/^\/artists\/([a-z0-9][a-z0-9.-]{1,60})\/?$/);
+ if(legacy){
+  const config=await fetch('/assets/data/artists/platform.json').then(response=>response.json());
+  const username=config.routes?.[legacy[1]]||legacy[1];
+  if(!/^[a-z0-9][a-z0-9.]{1,30}[a-z0-9]$/.test(username)||username.includes('..'))return;
+  const endpoint=new URL('/rest/v1/studio_artist_pages',config.backend);endpoint.searchParams.set('select','username');endpoint.searchParams.set('username','eq.'+username);
+  const response=await fetch(endpoint,{headers:{apikey:config.publishableKey},credentials:'omit',cache:'no-store'});
+  if(response.ok&&(await response.json()).some(record=>record.username===username))location.replace('/'+username+'/');
+  return;
+ }
  const match=location.pathname.match(/^\/([a-z0-9][a-z0-9.]{1,30}[a-z0-9])(?:\/([a-z0-9]+(?:-[a-z0-9]+)*))?\/?$/);
  if(!match||match[1].includes('..'))return;
  const response=await fetch('/assets/data/artists/reserved-routes.json');if(!response.ok|| (await response.json()).includes(match[1]))return;
  let template=match[2]?await fetch('/'+match[1]+'/'):null;if(!template?.ok)template=await fetch('/artists/profile/');if(!template.ok)return;
- const parsed=new DOMParser().parseFromString(await template.text(),'text/html'),main=parsed.querySelector('main'),artist=main?.querySelector('[data-public-artist]');if(!artist)return;
+ let parsed=new DOMParser().parseFromString(await template.text(),'text/html');
+ if(!parsed.querySelector('[data-public-artist]')){
+  template=await fetch('/artists/profile/');if(!template.ok)return;
+  parsed=new DOMParser().parseFromString(await template.text(),'text/html');
+ }
+ const main=parsed.querySelector('main'),artist=main?.querySelector('[data-public-artist]');if(!artist)return;
  artist.dataset.artistUsername=match[1];if(match[2])artist.dataset.artistSubpage=match[2];main.dataset.fragment='artist';
  document.querySelector('main').replaceWith(main);document.body.classList.remove('page-404');
  const navigation=document.querySelector('[data-fragment=navigation]');navigation.hidden=false;navigation.querySelector('.label-home-actions')?.remove();

@@ -1,6 +1,12 @@
 {
   "schemaVersion": 1,
   "items": [],
+  "withdrawnArtistIds": ["artan-davoodi"],
+  "directory": {
+    "title": "Artist directory",
+    "description": "Use this official directory to check which artists are currently listed by Artanrecords. A past release, Studio account or social-media mention does not establish a current label partnership.",
+    "empty": "No artists are currently listed. Please contact Artanrecords to verify any claim of representation."
+  },
   "grain": { "tileSize": 200, "framesPerSecond": 12, "opacity": 0.075 },
   "previewItems": [
     { "name": "Artist Name", "colorToken": "--color-primary7" },

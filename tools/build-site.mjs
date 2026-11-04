@@ -56,9 +56,17 @@ for(const artist of artists.items) {
   }
   for(const item of artist.portfolio||[]) if(new URL(item.url).protocol!=='https:') throw new Error('Portfolio links must use HTTPS');
 }
-const personFor=artist=>({'@type':'Person','@id':site.domain+artistPath(artist.id)+'#artist',name:artist.name,description:artist.biography,...(artist.portrait?{image:site.domain+'/'+artist.portrait.src}:{}),...(artist.id===site.founder.artistId?{alternateName:site.founder.alternateName}:{}),url:site.domain+artistPath(artist.id),sameAs:(artist.links||[]).filter(l=>l.category!=='email').map(l=>l.url)});
+const withdrawn=new Set(roster.withdrawnArtistIds||[]);
+for(const id of withdrawn)if(!artists.items.some(artist=>artist.id===id))throw Error('Unknown withdrawn artist');
+const unavailableArtists=artists.items.filter(artist=>withdrawn.has(artist.id));
+const unavailableReleases=catalogue.items.filter(release=>withdrawn.has(releaseArtist(release,artists.items)?.id));
+const personFor=artist=>{const founderOnly=withdrawn.has(artist.id)&&artist.id===site.founder.artistId;return {'@type':'Person','@id':site.domain+(founderOnly?'/about/#founder':artistPath(artist.id)+'#artist'),name:artist.name,description:founderOnly?site.aboutPage.leadership.find(leader=>leader.artistId===artist.id)?.biography:artist.biography,...(artist.portrait?{image:site.domain+'/'+artist.portrait.src}:{}),...(artist.id===site.founder.artistId?{alternateName:site.founder.alternateName}:{}),url:site.domain+(founderOnly?'/about/':artistPath(artist.id)),sameAs:(artist.links||[]).filter(l=>l.category!=='email').map(l=>l.url)};};
 const founder=artists.items.find(a=>a.id===site.founder.artistId);
 if(!founder||founder.name!==site.founder.name) throw new Error('Founder must match a registered artist');
+artists.items=artists.items.filter(artist=>!withdrawn.has(artist.id));
+catalogue.items=catalogue.items.filter(release=>!unavailableReleases.includes(release));
+discovery.featuredArtists=discovery.featuredArtists.filter(id=>!withdrawn.has(id));
+discovery.featuredReleases=discovery.featuredReleases.filter(id=>!unavailableReleases.some(release=>release.id===id));
 const shell=await versionRuntimeAssets((await readFile(new URL('site/shell.html',import.meta.url),'utf8')).replace('{{logo}}',e(site.logo)),docs);
 const fragment=async(name,values)=>{if(!registry[name])throw new Error('Unregistered fragment '+name);return fill(await read(registry[name]),values);};
 const escaped=object=>Object.fromEntries(Object.entries(object).filter(([,v])=>typeof v==='string').map(([k,v])=>[k,e(v)]));
@@ -66,8 +74,8 @@ const navigationFor=(path,{artistShowcase=false}={})=>fragment('navigation',{...
 const footer=await fragment('footer',{name:e(site.name),year:String(new Date().getUTCFullYear()),groups:information.footerGroups.map(group=>`<section class="label-footer-group"><h2 id="footer-${e(group.id)}">${e(group.label)}</h2><nav class="information-links label-footer-group-links" aria-labelledby="footer-${e(group.id)}"${group.id==='legal'?' data-footer-preferences':''}>${textLinks(group.links.map(item=>item.social?{...item,url:site.social.find(social=>social.icon===item.social).url}:item),'','chrome')}</nav></section>`).join(''),social:links(site.social,icons,'streaming','icons-only')});
 const navigation=await navigationFor('/404.html');
 const organization={'@type':'Organization','@id':site.domain+'/#label',name:site.name,url:site.domain+'/',mainEntityOfPage:site.domain+site.companyPage.path,identifier:{'@type':'PropertyValue',propertyID:'Official website',value:site.domain},disambiguatingDescription:site.brandIdentity.disambiguatingDescription,sameAs:site.social.map(profile=>profile.url),logo:site.domain+'/'+site.logoAssets.wordmark,foundingDate:site.foundingDate,description:site.description,founder:{'@id':personFor(founder)['@id']}};
-const people=artists.items.map(personFor);
-const leadershipPortrait=leader=>leader.portrait||(leader.artistId?artists.items.find(a=>a.id===leader.artistId)?.portrait:undefined);
+const people=[...artists.items.map(personFor),...(withdrawn.has(founder.id)?[personFor(founder)]:[])];
+const leadershipPortrait=leader=>leader.portrait||(leader.artistId?[...artists.items,...unavailableArtists].find(a=>a.id===leader.artistId)?.portrait:undefined);
 const paths=[];
 async function output(file,value){await mkdir(new URL('./',new URL(file,docs)),{recursive:true});await writeFile(new URL(file,docs),value);}
 async function page(path,title,description,fragmentName,values,entity={}) {
@@ -113,19 +121,20 @@ for(const nav of site.navigation) {
     const latest=catalogue.items.filter(r=>r.status==='Released').sort((a,b)=>Date.parse(b.releaseDate)-Date.parse(a.releaseDate))[0];
     values.latest=latest?showcaseRelease(latest,discovery.openLabel):'';
     values.artistsTitle=e(discovery.featuredArtistsLabel);
-    values.artists=showcaseCarousel(discovery.featuredArtists.map(id=>{
+    values.artists=discovery.featuredArtists.length?showcaseCarousel(discovery.featuredArtists.map(id=>{
       const artist=artists.items.find(item=>item.id===id);
       if(!artist) throw new Error('Unregistered featured artist');
       return {title:artist.name,html:artistCards([artist],roster.labels)};
-    }),'featured-artist',discovery.featuredArtistsLabel,discovery.carousel);
+    }),'featured-artist',discovery.featuredArtistsLabel,discovery.carousel):`<p>${e(roster.directory.empty)}</p>`;
     values.homeLinks=textLinks(information.homeLinks);
     if(!Array.isArray(discovery.featuredReleases)||new Set(discovery.featuredReleases).size!==discovery.featuredReleases.length)throw Error('Invalid featured release selection');
-    values.featured=showcaseCarousel(discovery.featuredReleases.map(id=>{
+    values.featured=discovery.featuredReleases.length?showcaseCarousel(discovery.featuredReleases.map(id=>{
       const release=catalogue.items.find(item=>item.id===id);
       if(!release||release.status!=='Released')throw Error('Unregistered or unreleased featured release');
       return {title:release.title,html:showcaseRelease(release,discovery.openLabel)};
-    }),'featured-release',discovery.featuredTitle,discovery.carousel);
+    }),'featured-release',discovery.featuredTitle,discovery.carousel):'';
   }
+  if(nav.fragment==='artists')Object.assign(values,{title:e(roster.directory.title),directoryDescription:e(roster.directory.description),artists:artists.items.length?artistCards(artists.items,roster.labels):`<p class="artist-directory-copy">${e(roster.directory.empty)}</p>`});
   if(nav.fragment==='releases') {
     const released=catalogue.items.filter(r=>r.status==='Released').sort((a,b)=>Date.parse(b.releaseDate)-Date.parse(a.releaseDate));
     const latest=released[0];
@@ -147,7 +156,7 @@ for(const nav of site.navigation) {
     const leaders=site.aboutPage.leadership.map(leader=>{
       if(ids.has(leader.id)) throw new Error('Duplicate leadership identity');
       ids.add(leader.id);
-      const identity=leader.artistId?artists.items.find(a=>a.id===leader.artistId):leader;
+      const identity=leader.artistId?[...artists.items,...unavailableArtists].find(a=>a.id===leader.artistId):leader;
       if(!identity?.name||!leader.role||!leader.biography) throw new Error('Incomplete leadership identity');
       const portrait=leadershipPortrait(leader);
       return `<article class="leadership-card">${portrait?image(portrait):''}<h3>${e(identity.name)}</h3><p>${e(leader.role)}</p>${paragraphs(leader.biography)}</article>`;
@@ -232,4 +241,10 @@ await output('robots.txt',`User-agent: *\nAllow: /\nSitemap: ${site.domain}/site
 await output('assets/data/artists/reserved-routes.json',JSON.stringify([...new Set([...commerce.routes.reservedRoots,...paths.map(route=>route.split('/')[1]).filter(Boolean)])].filter(route=>!artists.items.some(artist=>artistPath(artist.id)==='/'+route+'/'))));
 const notFound=fill(shell,{head:`<title>${e(site.labels.notFound)} · ${e(site.name)}</title><link rel="canonical" href="${site.domain}/404.html">`,navigation,footer:'',fragment:'not-found',backgroundStyle:'',atmosphere:'',content:await fragment('not-found',{name:e(site.name)})}).replace('content="max-image-preview:large"','content="noindex,follow"');
 await output('404.html',notFound.replace('<body style="">','<body class="page-404" style="">').replace('tabindex="-1" data-fragment="not-found"','tabindex="-1" class="page-404-content" data-fragment="not-found"').replace('<div data-fragment="navigation">','<div data-fragment="navigation" hidden>'));
+const unavailable=await read('404.html');
+for(const artist of unavailableArtists){
+ for(const route of new Set([artistPath(artist.id),`/artists/${artist.id}/`,`/artists/${artistPath(artist.id).split('/')[1]}/`]))await output(route.slice(1)+'index.html',unavailable);
+ for(const child of ['gallery','music','concerts','store','hub','privacy'])await output(artistPath(artist.id).slice(1)+child+'/index.html',unavailable);
+}
+for(const release of unavailableReleases)await output(`releases/${release.id}/index.html`,unavailable);
 console.log(`Generated ${paths.length} public documents, 404, sitemap and robots.`);
