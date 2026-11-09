@@ -374,13 +374,6 @@
       "sourceFile": "registry/icons/source/core/actions/edit/edit.svg"
     },
     {
-      "file": "docs/assets/js/core/menu.js",
-      "sha256": "22521f98c9e38ae5d70ec2ce63ced6127b5cfdb4918d0040d8b634e802645239",
-      "sourceRepository": "artandavoodi/artandavoodi",
-      "sourceCommit": "2988402e2570e960f436f8b870b5b51a3508e475",
-      "sourceFile": "docs/assets/js/core/menu.js"
-    },
-    {
       "file": "docs/assets/js/core/02-systems/reorder-list.js",
       "sha256": "c8ab5e80d597f36d3ca067411b98bf2efa7d60cf8517c83a1cb3ff37de386b07",
       "sourceRepository": "artandavoodi/website",
@@ -582,6 +575,13 @@
       "sourceRepository": "artandavoodi/website",
       "sourceCommit": "ab69970efbd70731c21b7220f1c15c0b3495026a",
       "sourceFile": "docs/registry/icons/public/assets/layers/website/cookie/categories/cookie-experience.svg"
+    },
+    {
+      "file": "docs/assets/js/core/menu.js",
+      "sha256": "4793f38d8389bb114d82e7a1f8883ff6d8bb334d260240e808120f4b9e50f5f7",
+      "sourceRepository": "artandavoodi/artandavoodi",
+      "sourceCommit": "a6b921f05ac5f5097593c7befa38675ba53c9777",
+      "sourceFile": "docs/assets/js/core/menu.js"
     }
   ],
   "controlsSourceCommit": "3d2f3b4e46d6086a4cd7a497a163087b605138a2",

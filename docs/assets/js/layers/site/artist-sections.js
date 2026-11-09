@@ -12,7 +12,7 @@ export function bindArtistSections(root,mount,tabs){
  current?.();
  const header=document.querySelector('.label-navigation'),logo=header?.querySelector('.label-header-logo');if(!header||!logo)return;
  const desktop=matchMedia('(min-width:1025px) and (hover:hover) and (pointer:fine)');
- const archive=root.querySelector('[data-artist-archive]'),intro=root.querySelector('.artist-biography'),directory=root.querySelector('[data-artist-directory]');
+ const intro=root.querySelector('.artist-biography'),directory=root.querySelector('[data-artist-directory]');
  let frame,leaving=false;
  const restore=()=>{leaving=false;delete tabs.dataset.leaving;delete tabs.dataset.inHeader;tabs.hidden=desktop.matches;if(desktop.matches)header.append(tabs);else mount.prepend(tabs);logo.hidden=false;};
  const update=()=>{
@@ -22,6 +22,7 @@ export function bindArtistSections(root,mount,tabs){
   const rect=mount.getBoundingClientRect(),height=header.getBoundingClientRect().height;
   const active=desktop.matches&&rect.top<=height+1&&rect.bottom>height+1;
   root.dataset.artistSectionMode=desktop.matches?'desktop':'natural';
+  const archive=root.querySelector('[data-artist-archive]');
   root.toggleAttribute('data-artist-free-scroll',desktop.matches&&Boolean(archive)&&archive.getBoundingClientRect().top<innerHeight-1);
   const progress=desktop.matches&&intro?Math.max(0,Math.min(1,(height-intro.getBoundingClientRect().top)/(intro.offsetHeight*0.35))):0;
   root.style.setProperty('--artist-directory-progress',String(progress));

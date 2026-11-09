@@ -7,6 +7,15 @@ import {fileURLToPath} from 'node:url';
 const root=fileURLToPath(new URL('../',import.meta.url));
 const args=process.argv.slice(2);
 const source=path.resolve(args.find(arg=>!arg.startsWith('--')) || path.join(root,'../artandavoodi'));
+if(args.includes('--menu-only')){
+ const revision=execFileSync('git',['-C',source,'rev-parse','HEAD'],{encoding:'utf8'}).trim();
+ const sourceFile='docs/assets/js/core/menu.js',bytes=execFileSync('git',['-C',source,'show',`${revision}:${sourceFile}`]);
+ const manifestPath=path.join(root,'planning/source-manifest.json'),manifest=JSON.parse(await readFile(manifestPath,'utf8'));
+ await writeFile(path.join(root,sourceFile),bytes);
+ manifest.files=manifest.files.filter(record=>record.file!==sourceFile);
+ manifest.files.push({file:sourceFile,sha256:createHash('sha256').update(bytes).digest('hex'),sourceRepository:'artandavoodi/artandavoodi',sourceCommit:revision,sourceFile});
+ await writeFile(manifestPath,JSON.stringify(manifest,null,2)+'\n');process.exit(0);
+}
 if(args.includes('--cookie-panel-only')){
  const owner=path.resolve(root,'../website'),revision=execFileSync('git',['-C',owner,'rev-parse','HEAD'],{encoding:'utf8'}).trim();
  const manifestPath=path.join(root,'planning/source-manifest.json'),manifest=JSON.parse(await readFile(manifestPath,'utf8'));

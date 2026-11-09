@@ -41,6 +41,6 @@ export async function routeArtistRequest(){
  }
  const main=parsed.querySelector('main'),artist=main?.querySelector('[data-public-artist]');if(!artist)return;
  artist.dataset.artistUsername=match[1];if(match[2])artist.dataset.artistSubpage=match[2];main.dataset.fragment='artist';
- document.querySelector('main').replaceWith(main);document.body.classList.remove('page-404');
+ main.inert=true;document.querySelector('main').replaceWith(main);document.body.classList.remove('page-404');
  const navigation=document.querySelector('[data-fragment=navigation]');navigation.hidden=false;navigation.querySelector('.label-home-actions')?.remove();
 }

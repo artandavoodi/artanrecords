@@ -8,6 +8,7 @@ import {renderArtistDesign} from './artist-design.js';
 import {renderArtistPortfolio} from './artist-portfolio.js';
 import {renderArtistChrome} from './artist-chrome.js';
 import {renderArtistSubpage} from './artist-site-pages.js';
+import {renderArtistCatalogue} from './artist-music.js';
 let refreshInFlight=false,refreshQueued=false;
 const mediaSources=new Map();
 let companyHeader;
@@ -107,6 +108,7 @@ export async function bindPublicArtist(){
   }
   if(!root.dataset.artistSubpage)renderArtistTabs(links,config.linkGroups,concerts);
   await Promise.allSettled([renderArtistContent(root,record,config),renderConcerts(root,record.username,config),renderArtistPortfolio(root,record,config)]);
+  await renderArtistCatalogue(root,record,config);
   await renderArtistChrome(root,record,config);
   renderArtistColours(root,record.fields);
   await renderArtistDesign(root,record,config);

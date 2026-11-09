@@ -4,6 +4,28 @@ export function artistMusicItems(items,username,config){
  return items.filter(item=>ids.includes(item.artistId)).sort((a,b)=>(Date.parse(b.releaseDate)||0)-(Date.parse(a.releaseDate)||0));
 }
 export function musicCategory(item,category){return category==='all'||category==='released'&&item.status==='Released'||item.category===category;}
+export async function renderArtistCatalogue(root,record,config){
+ if(root.dataset.artistSubpage||root.querySelector('[data-artist-archive]'))return;
+ const [labels,roster]=await Promise.all([
+  fetch('/assets/data/artists/music.json').then(response=>response.json()),
+  fetch('/assets/data/artists/roster.json').then(response=>response.json())
+ ]);
+ const catalogue=await fetch(labels.releases).then(response=>response.json());
+ const records=artistMusicItems(catalogue.items,record.username,config);
+ if(!records.length)return;
+ const archive=element('section'),heading=element('h2',roster.labels.releases),list=element('div');
+ archive.className='site-section';archive.dataset.artistArchive='';list.className='catalogue';
+ for(const release of records){
+  const card=element('article'),link=element('a'),title=element('h3',release.title);
+  card.className='release-card';card.dataset.releaseId=release.id;card.dataset.releaseStatus=release.status;
+  link.href='/releases/'+encodeURIComponent(release.id)+'/';
+  if(release.cover?.src){const image=element('img');image.src='/'+release.cover.src;image.alt=release.cover.alt||release.title;image.loading='lazy';link.append(image);}
+  link.append(title);card.append(link);list.append(card);
+ }
+ archive.append(heading,list);root.append(archive);
+ const first=records.find(release=>release.status==='Released');
+ if(first){const latest=element('section');latest.className='site-section artist-latest-release';latest.setAttribute('aria-label',roster.labels.latestRelease);latest.append(element('h2',first.title),list.querySelector('[data-release-id="'+first.id+'"] a').cloneNode(true));root.insertBefore(latest,archive);}
+}
 function streaming(items,icons,title){
  const group=element('div');group.className='hub__group-links';group.setAttribute('aria-label',title);
  for(const item of items||[])try{const url=new URL(item.url);if(url.protocol!=='https:'||url.username||url.password)continue;const link=element('a'),source=icons.items.find(icon=>icon.id===item.icon);link.href=url.href;link.className='hub__link';link.rel='noopener noreferrer';link.setAttribute('aria-label',item.label);if(source){const image=element('img');image.src='/'+source.src.replace(/^\//,'');image.alt='';if(source.monochrome)image.dataset.monochrome='true';link.append(image);}const label=element('span',item.label);label.className='hub__tooltip';link.append(label);group.append(link);}catch{}
