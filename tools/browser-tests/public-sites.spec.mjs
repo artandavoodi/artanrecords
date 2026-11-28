@@ -184,6 +184,8 @@ if(key==='records')test('artist readiness waits for media and desktop wheel scro
  await expect(page.locator('[data-artist-palette]')).toHaveCount(0);
  const desktop=test.info().project.name.endsWith('desktop');await expect(page.locator('html')).toHaveCSS('scroll-snap-type',desktop?'y mandatory':'none');
  if(!desktop){await expect(page.locator('.artist-destination-tabs')).toBeVisible();return;}
+ // Native wheel hit testing must see a presented frame after the media gate unlocks main.
+ await page.evaluate(()=>new Promise(resolve=>requestAnimationFrame(()=>requestAnimationFrame(resolve))));
  const intro=await page.locator('.artist-biography').boundingBox();
  // Aim the wheel at the page, not the fixed header at Playwright's default (0,0).
  await page.mouse.move(intro.x+intro.width/2,Math.min(page.viewportSize().height-1,intro.y+intro.height/2));
