@@ -73,6 +73,7 @@ if(args.includes('--not-found-only')){
   const owner=path.resolve(root,'../website'),revision=execFileSync('git',['-C',owner,'rev-parse','HEAD'],{encoding:'utf8'}).trim();
   const manifestPath=path.join(root,'planning/source-manifest.json'),manifest=JSON.parse(await readFile(manifestPath,'utf8'));
   const mappings={
+    'docs/assets/css/core/03-primitives/buttons.css':'docs/assets/css/core/03-primitives/buttons.css',
     'docs/registry/icons/public/assets/core/navigation/primary/home.svg':'docs/registry/icons/public/assets/core/navigation/primary/home.svg',
     'docs/registry/icons/public/assets/core/navigation/direction/back.svg':'docs/registry/icons/public/assets/core/navigation/direction/back.svg',
     'docs/assets/css/layers/website/pages/404/404.css':'docs/assets/css/layers/site/not-found.css',
