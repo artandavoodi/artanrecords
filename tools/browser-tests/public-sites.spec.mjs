@@ -16,7 +16,7 @@ if(['records','docs'].includes(key))test('granular consent persists choices and 
 });
 test.beforeEach(async({page})=>{
  // Keep optional artist projections isolated from the hosted database; individual tests override these routes.
- for(const name of ['studio_public_artist_designs','studio_public_artist_navigation','studio_public_artist_site_pages'])await page.route('**/rest/v1/'+name+'*',route=>route.fulfill({json:[]}));
+ for(const name of ['studio_public_artist_designs','studio_public_artist_navigation','studio_public_artist_site_pages','studio_public_concerts','studio_public_artist_content','studio_public_artist_portfolio'])await page.route('**/rest/v1/'+name+'*',route=>route.fulfill({json:[]}));
 });
 if(key==='records')test('artist Music categories show owned releases, tracks and accurate label credit',async({page})=>{
  await page.addInitScript(()=>localStorage.setItem('artanrecords-preferences',JSON.stringify({choice:'allow',version:1,expires:Date.now()+86400000})));

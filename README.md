@@ -50,6 +50,12 @@ configuration, sheet-header migration and a verified hosted submission before us
 
 ## Implementation reference
 
+Public browser regression runs all three Chromium views on Linux and all three
+WebKit views on macOS, following Playwright's closest-to-Safari guidance:
+https://playwright.dev/docs/browsers#webkit. Native wheel/snap assertions remain
+enabled; Linux WebKit's unresponsive injected wheel is not treated as a Safari
+result. The `browsers` check requires both browser families to succeed.
+
 After each completed and verified requested iteration, commit and push the
 website changes to GitHub. Keep unfinished work and hosted verification gates
 open rather than treating a push as proof of end-to-end completion.

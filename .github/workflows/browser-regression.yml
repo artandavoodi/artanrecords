@@ -14,9 +14,18 @@ on:
 permissions:
   contents: read
 jobs:
-  browsers:
-    runs-on: ubuntu-latest
+  browser-checks:
+    name: browsers (${{ matrix.browser }})
+    runs-on: ${{ matrix.os }}
     timeout-minutes: 20
+    strategy:
+      fail-fast: false
+      matrix:
+        include:
+          - browser: chromium
+            os: ubuntu-latest
+          - browser: webkit
+            os: macos-latest
     steps:
       - uses: actions/checkout@v4
         with:
@@ -33,9 +42,9 @@ jobs:
           cache-dependency-path: browser-suite/package-lock.json
       - run: npm ci
         working-directory: browser-suite
-      - run: npx playwright install --with-deps chromium webkit
+      - run: npx playwright install --with-deps ${{ matrix.browser }}
         working-directory: browser-suite
-      - run: npm run test:browser
+      - run: npm run test:browser -- --project ${{ matrix.browser }}-desktop --project ${{ matrix.browser }}-tablet --project ${{ matrix.browser }}-mobile
         working-directory: browser-suite
         env:
           BROWSER_SITE_KEY: ${{ inputs.site || 'records' }}
@@ -43,6 +52,13 @@ jobs:
       - uses: actions/upload-artifact@v4
         if: failure()
         with:
-          name: browser-failure-${{ inputs.site || 'records' }}
+          name: browser-failure-${{ inputs.site || 'records' }}-${{ matrix.browser }}
           path: browser-suite/test-results
           retention-days: 3
+  browsers:
+    if: always()
+    needs: browser-checks
+    runs-on: ubuntu-latest
+    steps:
+      - name: Require both browser families
+        run: test "${{ needs.browser-checks.result }}" = success
