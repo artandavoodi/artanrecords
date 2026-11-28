@@ -191,13 +191,13 @@ if(key==='records')test('artist readiness waits for media and desktop wheel scro
  // Aim the wheel at the page, not the fixed header at Playwright's default (0,0).
  await page.mouse.move(intro.x+intro.width/2,Math.min(page.viewportSize().height-1,intro.y+intro.height/2));
  await page.evaluate(()=>{window.artistWheelTrace=[];addEventListener('wheel',event=>queueMicrotask(()=>window.artistWheelTrace.push({type:'wheel',delta:event.deltaY,mode:event.deltaMode,prevented:event.defaultPrevented,target:event.target.outerHTML.slice(0,200)})),{once:true});addEventListener('scroll',()=>window.artistWheelTrace.push({type:'scroll',y:scrollY}),{passive:true});});
- await page.mouse.wheel(0,Math.ceil(intro.height));
+ await page.mouse.wheel(0,Math.ceil(intro.height*0.7));
  try{await expect.poll(()=>page.locator('.artist-connections').evaluate(el=>Math.abs(el.getBoundingClientRect().top-document.querySelector('.label-navigation').getBoundingClientRect().height))).toBeLessThan(2);}catch(error){console.log('Artist wheel diagnostics',await page.evaluate(()=>({events:window.artistWheelTrace,scale:devicePixelRatio,scrollY,scrolling:document.scrollingElement.tagName,htmlOverflow:getComputedStyle(document.documentElement).overflowY,bodyOverflow:getComputedStyle(document.body).overflowY,inert:document.querySelector('main').inert})));throw error;}
  await expect(page.locator('.label-navigation .artist-destination-tabs')).toBeVisible();
  const tabs=page.locator('.label-navigation .artist-destination-tabs');
  await page.evaluate(()=>dispatchEvent(new WheelEvent('wheel',{deltaY:12})));
  await expect(tabs).not.toHaveAttribute('data-leaving','');
- const panel=page.locator('[data-artist-group=streaming]');expect(await panel.evaluate(el=>{const rect=el.getBoundingClientRect(),header=document.querySelector('.label-navigation').getBoundingClientRect().height;return Math.abs(rect.top+rect.height/2-(innerHeight+header)/2);})).toBeLessThan(4);
+ const panel=page.locator('[data-artist-group=streaming]');await expect.poll(()=>panel.evaluate(el=>{const rect=el.getBoundingClientRect(),header=document.querySelector('.label-navigation').getBoundingClientRect().height;return Math.abs(rect.top+rect.height/2-(innerHeight+header)/2);})).toBeLessThan(4);
  const label=panel.locator('.hub__tooltip');await page.mouse.move(0,0);await expect(label).toHaveCSS('opacity','0');await panel.getByRole('link',{name:'Spotify'}).hover();await expect(label).toHaveCSS('opacity','1');
  await expect(page.locator('[data-artist-directory]')).toHaveJSProperty('inert',true);
  const menu=page.locator('[data-menu-toggle]');
