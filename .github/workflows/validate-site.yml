@@ -46,6 +46,8 @@ jobs:
         working-directory: artanrecords
       - run: node tools/sync-surfaces.mjs ../artanrecords-studio --check
         working-directory: artanrecords
+      - run: npm ci --ignore-scripts
+        working-directory: artanrecords-studio
       - run: node foundation/build.mjs && node tools/check.mjs
         working-directory: artanrecords-docs
       - run: node foundation/build.mjs && node tools/check.mjs
