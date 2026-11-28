@@ -115,6 +115,9 @@ if(key==='records')test('missing usernames and invalid paths use the shared not-
   await expect(page.locator('[data-404-hero-shader-canvas]')).toBeAttached();
   await expect(page.locator('meta[name=robots]')).toHaveAttribute('content','noindex,follow');
   await expect(page.getByRole('link',{name:'Home',exact:true})).toBeVisible();
+  for(const action of [page.getByRole('link',{name:'Home',exact:true}),page.getByRole('button',{name:'Back',exact:true})]){
+   const style=await action.evaluate(el=>{const css=getComputedStyle(el),icon=el.querySelector('.error404-action__icon');return {radius:parseFloat(css.borderRadius),border:css.borderTopWidth,height:el.getBoundingClientRect().height,align:css.alignItems,foreground:css.color,background:css.backgroundColor,iconColor:getComputedStyle(icon).backgroundColor};});expect(style.radius).toBeGreaterThan(0);expect(style.border).toBe('0px');expect(style.height).toBeGreaterThan(30);expect(style.align).toBe('center');expect(style.iconColor).toBe(style.foreground);
+  }
   expect(await page.locator('body').evaluate(el=>el.scrollWidth<=innerWidth)).toBe(true);
  }
 });
