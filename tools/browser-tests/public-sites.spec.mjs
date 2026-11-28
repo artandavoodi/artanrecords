@@ -185,9 +185,10 @@ if(key==='records')test('artist readiness waits for media and desktop wheel scro
  const desktop=test.info().project.name.endsWith('desktop');await expect(page.locator('html')).toHaveCSS('scroll-snap-type',desktop?'y mandatory':'none');
  if(!desktop){await expect(page.locator('.artist-destination-tabs')).toBeVisible();return;}
  const intro=await page.locator('.artist-biography').boundingBox();
+ await expect(page.locator('[data-artist-header]')).toHaveCSS('overflow-y','clip');
  // Aim the wheel at the page, not the fixed header at Playwright's default (0,0).
  await page.mouse.move(intro.x+intro.width/2,Math.min(page.viewportSize().height-1,intro.y+intro.height/2));
- await page.evaluate(()=>{window.artistWheelTrace=[];addEventListener('wheel',event=>queueMicrotask(()=>window.artistWheelTrace.push({type:'wheel',delta:event.deltaY,mode:event.deltaMode,prevented:event.defaultPrevented,target:event.target.tagName})),{once:true});addEventListener('scroll',()=>window.artistWheelTrace.push({type:'scroll',y:scrollY}),{passive:true});});
+ await page.evaluate(()=>{window.artistWheelTrace=[];addEventListener('wheel',event=>queueMicrotask(()=>window.artistWheelTrace.push({type:'wheel',delta:event.deltaY,mode:event.deltaMode,prevented:event.defaultPrevented,target:event.target.outerHTML.slice(0,200)})),{once:true});addEventListener('scroll',()=>window.artistWheelTrace.push({type:'scroll',y:scrollY}),{passive:true});});
  await page.mouse.wheel(0,Math.ceil(intro.height*0.7));
  try{await expect.poll(()=>page.locator('.artist-connections').evaluate(el=>Math.abs(el.getBoundingClientRect().top-document.querySelector('.label-navigation').getBoundingClientRect().height))).toBeLessThan(2);}catch(error){console.log('Artist wheel diagnostics',await page.evaluate(()=>({events:window.artistWheelTrace,scale:devicePixelRatio,scrollY,scrolling:document.scrollingElement.tagName,htmlOverflow:getComputedStyle(document.documentElement).overflowY,bodyOverflow:getComputedStyle(document.body).overflowY,inert:document.querySelector('main').inert})));throw error;}
  await expect(page.locator('.label-navigation .artist-destination-tabs')).toBeVisible();
