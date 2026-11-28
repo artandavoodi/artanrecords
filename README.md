@@ -41,8 +41,10 @@ service scope, not artist quality or automatic acceptance. Percentage publicatio
 remains disabled pending documented legal/accounting review; do not add working
 percentages to public assets or infer agreement terms from a tier name.
 Run `node tools/test-partnerships.mjs` after building. Studio accounts and private
-profiles use the approved shared Store identity. Release submissions, signing,
-financial reporting and payouts remain inactive pending separate implementation.
+profiles use the approved shared account identity. Private release submissions
+and invited agreement signing have separate reviewed workflows; neither delivers
+music or activates access on its own. Distributor delivery, financial reporting
+and payouts remain unconnected.
 The preferred-partnership intake field still requires coordinated Apps Script
 configuration, sheet-header migration and a verified hosted submission before use.
 
